@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-用单个 RLinf CPU 工作进程运行 [ALFWorld](https://github.com/alfworld/alfworld) 家务任务。智能体可以逐轮发送文字指令，命令行示例则回放游戏自带的参考解法。示例仅覆盖 TextWorld 文字环境的评测，不含策略训练和视觉仿真。
+用单个 RLinf CPU worker 运行 [ALFWorld](https://github.com/alfworld/alfworld) 家务任务。智能体可以逐轮发送文字指令，命令行示例则回放游戏自带的参考解法。示例仅覆盖 TextWorld 文字环境的评测，不含策略训练和视觉仿真。
 
 ## 安装
 
@@ -20,16 +20,19 @@ unzip -qo "$ALFWORLD_DATA/textworld.zip" 'json_2.1.1/valid_seen/*/game.tw-pddl' 
 
 ## 使用
 
-先运行默认任务，再把同一任务限制为两步，最后换到`valid_unseen` 验证集中的任务。主进程和工作进程需要能访问同一份游戏文件。
+如果安装时自定义了数据目录，请在新终端中将 `ALFWORLD_DATA` 设为该目录。
+
+先运行默认任务，再把同一任务限制为两步，最后换到 `valid_unseen` 验证集中的任务。主进程和 worker 需要能访问同一份游戏文件。
 
 ```bash
+export ALFWORLD_DATA="${ALFWORLD_DATA:-$HOME/.cache/alfworld}"
 export PYTHONPATH="$PWD/envs/alfworld${PYTHONPATH:+:$PYTHONPATH}"
 python -m alfworld_hub.replay
 python -m alfworld_hub.replay max_steps=2
 python -m alfworld_hub.replay game="$ALFWORLD_DATA/json_2.1.1/valid_unseen/pick_and_place_simple-SoapBottle-None-Toilet-424/trial_T20190907_004404_604165/game.tw-pddl"
 ```
 
-第一条和第三条命令都在第 4 步完成任务，奖励为 1，`won=true`。第二条命令在第 2 步截断，奖励为 0，`truncated=true`，`won=false`。这些结果只验证参考动作回放。
+默认任务和 `valid_unseen` 任务都在第 4 步完成，奖励为 1，`won=true`。设置 `max_steps=2` 的回放在第 2 步截断，奖励为 0，`truncated=true`，`won=false`。这些结果只验证参考动作回放。
 
 [replay.yaml](configs/replay.yaml) 指定一个 `game.tw-pddl` 文件，默认最多执行 50 步。回放时，主进程读取文件中的参考动作 `walkthrough`。
 
@@ -37,9 +40,10 @@ python -m alfworld_hub.replay game="$ALFWORLD_DATA/json_2.1.1/valid_unseen/pick_
 
 ## 验证与结果
 
-先运行离线测试，再用解压好的游戏文件测试实际重置和回放。
+先运行离线测试。启用 `ALFWORLD_LIVE=1` 前，请将 `ALFWORLD_DATA` 设为包含 `json_2.1.1` 的目录。
 
 ```bash
+export ALFWORLD_DATA="${ALFWORLD_DATA:-$HOME/.cache/alfworld}"
 PYTHONPATH="$PWD/envs/alfworld" python -m pytest -q envs/alfworld/tests
 ALFWORLD_LIVE=1 PYTHONPATH="$PWD/envs/alfworld" python -m pytest -q envs/alfworld/tests
 ```

@@ -20,16 +20,19 @@ unzip -qo "$ALFWORLD_DATA/textworld.zip" 'json_2.1.1/valid_seen/*/game.tw-pddl' 
 
 ## Usage
 
+If you installed the games in a custom directory, set `ALFWORLD_DATA` to that directory in each new shell.
+
 Run the default game, replay it with a two-step limit, then try a task from `valid_unseen`. The driver and worker need access to the same files.
 
 ```bash
+export ALFWORLD_DATA="${ALFWORLD_DATA:-$HOME/.cache/alfworld}"
 export PYTHONPATH="$PWD/envs/alfworld${PYTHONPATH:+:$PYTHONPATH}"
 python -m alfworld_hub.replay
 python -m alfworld_hub.replay max_steps=2
 python -m alfworld_hub.replay game="$ALFWORLD_DATA/json_2.1.1/valid_unseen/pick_and_place_simple-SoapBottle-None-Toilet-424/trial_T20190907_004404_604165/game.tw-pddl"
 ```
 
-The first and third commands finish in four steps with reward 1 and `won=true`. The second stops at step 2 with reward 0, `truncated=true` and `won=false`. These runs check replay correctness.
+The default and `valid_unseen` replays finish in four steps with reward 1 and `won=true`. The `max_steps=2` replay stops at step 2 with reward 0, `truncated=true` and `won=false`. These runs check replay correctness.
 
 [replay.yaml](configs/replay.yaml) selects one `game.tw-pddl` and sets a 50-step limit. Only the replay driver uses the game's `walkthrough` to choose commands.
 
@@ -37,9 +40,10 @@ For your own agent, call [ALFWorldWorker](alfworld_hub/worker.py) directly. `res
 
 ## Verification and results
 
-Run the offline checks, then enable the live reset and replay test with the extracted games.
+Run the offline checks first. For `ALFWORLD_LIVE=1`, set `ALFWORLD_DATA` to the directory containing `json_2.1.1`.
 
 ```bash
+export ALFWORLD_DATA="${ALFWORLD_DATA:-$HOME/.cache/alfworld}"
 PYTHONPATH="$PWD/envs/alfworld" python -m pytest -q envs/alfworld/tests
 ALFWORLD_LIVE=1 PYTHONPATH="$PWD/envs/alfworld" python -m pytest -q envs/alfworld/tests
 ```
